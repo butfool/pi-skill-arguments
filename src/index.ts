@@ -8,11 +8,12 @@
  *   placeholders substitutes the arguments inside the skill body, the way Claude Code does.
  */
 
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname } from "node:path";
 import {
 	parseFrontmatter,
 	stripFrontmatter,
+	CustomEditor,
 	type ExtensionAPI,
 	type InputEventResult,
 	type SlashCommandInfo,
@@ -20,6 +21,7 @@ import {
 import type { AutocompleteProvider } from "@earendil-works/pi-tui";
 import {
 	containsSkillMarker,
+	dimHintInLine,
 	expandSkillInvocation,
 	hintForAutocompleteItem,
 	insertHintAtCursor,
@@ -58,6 +60,11 @@ function parseArgumentNames(value: unknown): string[] {
 
 /**
  * Collect the metadata of every skill Pi knows about.
+ *
+ * Pi reports the skills it found when it loaded resources. A skill removed since then, by an
+ * `spm` sync or by deleting its directory, keeps its command in that list while the file the
+ * command points at is gone. Such a command no longer names a skill: it gets no argument hint,
+ * and its invocation is left to Pi, which reports the unreadable file itself.
  */
 export function collectSkillMetadata(commands: SlashCommandInfo[]): Map<string, SkillArgumentMetadata> {
 	const collected = new Map<string, SkillArgumentMetadata>();
@@ -67,8 +74,12 @@ export function collectSkillMetadata(commands: SlashCommandInfo[]): Map<string, 
 			continue;
 		}
 
-		const name = command.name.slice(SKILL_COMMAND_PREFIX.length);
 		const filePath = command.sourceInfo.path;
+		if (!existsSync(filePath)) {
+			continue;
+		}
+
+		const name = command.name.slice(SKILL_COMMAND_PREFIX.length);
 		const baseDir = command.sourceInfo.baseDir ?? dirname(filePath);
 		const content = readFileSync(filePath, "utf-8");
 		const { frontmatter } = parseFrontmatter<Record<string, unknown>>(content);
@@ -193,6 +204,24 @@ export default function (pi: ExtensionAPI) {
 				ctx.ui.setEditorText(text.slice(0, -hint.length));
 			}
 			return undefined;
+		});
+
+		// The hint reads as a grey placeholder, the way Claude Code draws it, while the
+		// command in front of it keeps the normal editor colour.
+		ctx.ui.setEditorComponent((tui, theme, keybindings) => {
+			class HintEditor extends CustomEditor {
+				override render(width: number): string[] {
+					const lines = super.render(width);
+					const hint = inserted?.hint;
+					if (!hint) {
+						return lines;
+					}
+					return lines.map((line) =>
+						dimHintInLine(line, hint, (text) => ctx.ui.theme.fg("dim", text)),
+					);
+				}
+			}
+			return new HintEditor(tui, theme, keybindings);
 		});
 	});
 

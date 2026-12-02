@@ -41,7 +41,7 @@ writeSkill(
   ["description: Skill without placeholders.", 'argument-hint: "[topic]"'],
   "Answer the question.",
 );
-writeSkill("no-hint", ["description: Skill without an argument hint."], "Value: $0");
+const noHintDir = writeSkill("no-hint", ["description: Skill without an argument hint."], "Value: $0");
 
 let checks = 0;
 function check(condition, detail = "") {
@@ -161,6 +161,31 @@ try {
     undefined,
   );
   check(fromExtension.action === "continue", fromExtension.action);
+
+  // Pi lists the skills it found when it loaded resources. A skill removed since then keeps its
+  // command while the file it points at is gone; neither the completion nor the input handler
+  // may read that file.
+  rmSync(noHintDir, { recursive: true });
+  const afterRemoval = extension.collectSkillMetadata(commands);
+  check(afterRemoval.size === 2, `collected ${afterRemoval.size} skills`);
+  check(!afterRemoval.has("no-hint"), "a removed skill must not be collected");
+
+  const providerAfterRemoval = extension.createSkillHintProvider(
+    new tui.CombinedAutocompleteProvider(
+      commands.map((command) => ({ name: command.name, description: command.description })),
+      cwd,
+    ),
+    () => extension.collectSkillMetadata(commands),
+  );
+  const removedSuggestions = await providerAfterRemoval.getSuggestions(["/no-h"], 0, 5, {
+    signal: new AbortController().signal,
+  });
+  const removedItem = removedSuggestions.items.find((item) => item.value === "skill:no-hint");
+  const removedApplied = providerAfterRemoval.applyCompletion(["/no-h"], 0, 5, removedItem, "/no-h");
+  check(removedApplied.lines[0] === "/skill:no-hint ", removedApplied.lines[0]);
+
+  const removedInput = await session.extensionRunner.emitInput("/skill:no-hint 42", undefined, "rpc", undefined);
+  check(removedInput.action === "continue", removedInput.action);
 
   session.dispose();
 

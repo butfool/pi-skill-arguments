@@ -309,6 +309,26 @@ export function removeText(text: string, needle: string): string {
 }
 
 /**
+ * Style the argument hint that sits at the end of an editor line, so it reads as a grey
+ * placeholder instead of as typed text.
+ *
+ * The editor draws a cursor block over the first character of the hint, which splits the hint
+ * in the rendered line, so the rest of the hint is styled on its own.
+ */
+export function dimHintInLine(line: string, hint: string, dim: (text: string) => string): string {
+	if (line.includes(hint)) {
+		return line.replace(hint, dim(hint));
+	}
+
+	const rest = hint.slice(1);
+	if (rest.length > 0 && line.includes(rest)) {
+		return line.replace(rest, dim(rest));
+	}
+
+	return line;
+}
+
+/**
  * True when the text mentions a skill through `/skill:<name>` or `$<name>`.
  */
 export function containsSkillMarker(text: string, skills: Map<string, SkillArgumentMetadata>): boolean {

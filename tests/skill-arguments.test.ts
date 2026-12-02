@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import {
 	buildSkillBlock,
 	containsSkillMarker,
+	dimHintInLine,
 	expandSkillInvocation,
 	hintForAutocompleteItem,
 	insertHintAtCursor,
@@ -238,6 +239,28 @@ describe("insertHintAtCursor", () => {
 	it("keeps a hint that already stands at the cursor", () => {
 		const state = { lines: ["/skill:demo [issue-number]"], cursorLine: 0, cursorCol: 12 };
 		assert.equal(insertHintAtCursor(state, "[issue-number]"), state);
+	});
+});
+
+describe("dimHintInLine", () => {
+	const dim = (text: string) => `<dim>${text}</dim>`;
+
+	it("dims the hint the line carries in one piece", () => {
+		assert.equal(
+			dimHintInLine("/skill:demo [issue-number]", "[issue-number]", dim),
+			"/skill:demo <dim>[issue-number]</dim>",
+		);
+	});
+
+	it("dims the rest of the hint when the cursor splits its first character", () => {
+		assert.equal(
+			dimHintInLine("/skill:demo \x1b[7m[\x1b[0missue-number]", "[issue-number]", dim),
+			"/skill:demo \x1b[7m[\x1b[0m<dim>issue-number]</dim>",
+		);
+	});
+
+	it("keeps a line without the hint", () => {
+		assert.equal(dimHintInLine("/skill:demo", "[issue-number]", dim), "/skill:demo");
 	});
 });
 

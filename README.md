@@ -30,7 +30,7 @@ Pi reads `disable-model-invocation` from a skill frontmatter, but it ignores `ar
 
 补全列表本身只显示纯命令名，提示不会挤占命令描述。
 
-Pi 的编辑器没有占位符（ghost text）能力，所以提示以普通文本插入，用户一开始输入就移除。技能文件在每次选中命令时重新读取，删掉技能或删掉 `argument-hint` 后立即生效，无需 `/reload`。
+Pi 的编辑器没有占位符（ghost text）能力，所以提示以普通文本插入，用户一开始输入就移除。技能文件在每次选中命令时重新读取，改掉 `argument-hint` 后立即生效，无需 `/reload`。技能目录被删掉后，其命令不再产生提示，展开也交回 Pi。
 
 ## `arguments` 与占位符
 

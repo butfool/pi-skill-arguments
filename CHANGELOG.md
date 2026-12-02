@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.0.2] - 2026-12-02
+
+- A skill whose directory is removed after Pi listed it, as an `spm` sync does, no longer crashes the completion list and the input handler with `ENOENT`. The command stays in Pi's list until resources reload; this package now drops it instead of reading the file it points at.
+- The `argument-hint` grey placeholder of 1.0.1 is part of the repository again.
+
+## [1.0.1] - 2026-11-23
+
+- The argument hint renders as a grey placeholder, the way Claude Code draws it, while the command in front of it keeps the normal editor colour.
+
 ## [1.0.0] - 2026-11-22
 
 First release.

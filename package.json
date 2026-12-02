@@ -1,6 +1,6 @@
 {
 	"name": "@butcool/pi-skill-arguments",
-	"version": "1.0.0",
+	"version": "1.0.2",
 	"description": "Claude Code style skill arguments for Pi: argument-hint in the input line and $ARGUMENTS placeholders.",
 	"keywords": [
 		"pi-package",
